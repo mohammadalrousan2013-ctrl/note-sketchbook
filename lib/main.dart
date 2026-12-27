@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() => runApp(const NoteSketchbook());
 
@@ -150,6 +151,7 @@ class EditorPage extends StatefulWidget {
 }
 class _EditorPageState extends State<EditorPage> {
   final strokes = <InkStroke>[];
+  final typedNotes = <HandNote>[];
   final redo = <InkStroke>[];
   Tool tool = Tool.pen;
   PaperStyle paperStyle = PaperStyle.grid;
@@ -157,6 +159,7 @@ class _EditorPageState extends State<EditorPage> {
   double thickness = 3;
   InkStroke? active;
   bool showTools = true;
+  String handFont = 'Caveat';
   void begin(Offset p) => setState(() => active = InkStroke([p], color, tool == Tool.highlighter ? thickness * 4 : thickness, tool));
   void append(Offset p) { if (active != null) setState(() => active!.points.add(p)); }
   void end() {
@@ -178,6 +181,7 @@ class _EditorPageState extends State<EditorPage> {
       actions: [
         IconButton(tooltip: 'Undo', onPressed: strokes.isEmpty ? null : () => setState(() => redo.add(strokes.removeLast())), icon: const Icon(Icons.undo)),
         IconButton(tooltip: 'Redo', onPressed: redo.isEmpty ? null : () => setState(() => strokes.add(redo.removeLast())), icon: const Icon(Icons.redo)),
+        IconButton(tooltip: 'Add handwritten text', onPressed: addHandNote, icon: const Icon(Icons.text_fields_rounded)),
         IconButton(tooltip: 'Paper style', onPressed: paperPicker, icon: const Icon(Icons.article_outlined)),
         IconButton(tooltip: 'Tools', onPressed: () => setState(() => showTools = !showTools), icon: const Icon(Icons.tune_rounded)),
       ]),
@@ -186,6 +190,8 @@ class _EditorPageState extends State<EditorPage> {
         toolButton(Tool.pen, Icons.edit_rounded, 'Pen'),
         toolButton(Tool.highlighter, Icons.highlight_rounded, 'Highlight'),
         toolButton(Tool.eraser, Icons.auto_fix_normal_rounded, 'Eraser'),
+        const SizedBox(width: 5),
+        TextButton.icon(onPressed: addHandNote, icon: const Icon(Icons.text_fields, color: Colors.white), label: const Text('Type → Handwriting', style: TextStyle(color: Colors.white, fontSize: 11))),
         const SizedBox(width: 8), Container(width: 1, height: 30, color: Colors.white24), const SizedBox(width: 8),
         IconButton(tooltip: 'Ink color', onPressed: colorPicker, icon: Icon(Icons.circle, color: color, size: 25)),
         SizedBox(width: 105, child: Slider(value: thickness, min: 1, max: 14, onChanged: (v) => setState(() => thickness = v), activeColor: teal)),
@@ -208,7 +214,7 @@ class _EditorPageState extends State<EditorPage> {
                 onPanEnd: (_) => end(),
                 child: CustomPaint(
                   size: Size(c.maxWidth, c.maxHeight),
-                  painter: PagePainter([...strokes, if (active != null) active!], paperStyle),
+                  painter: PagePainter([...strokes, if (active != null) active!], paperStyle, typedNotes),
                 ),
               ),
             ),
@@ -240,6 +246,22 @@ class _EditorPageState extends State<EditorPage> {
       ),
     );
   }
+  Future<void> addHandNote() async {
+    final controller = TextEditingController();
+    String selectedFont = handFont;
+    final result = await showDialog<String>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
+      title: const Text('Type in handwriting style'),
+      content: SizedBox(width: 360, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: controller, autofocus: true, maxLines: 4, decoration: const InputDecoration(hintText: 'Write your note here...', border: OutlineInputBorder())),
+        const SizedBox(height: 14),
+        DropdownButtonFormField<String>(value: selectedFont, decoration: const InputDecoration(labelText: 'Handwriting font'), items: const [DropdownMenuItem(value: 'Caveat', child: Text('Caveat – handwritten')), DropdownMenuItem(value: 'Kalam', child: Text('Kalam – neat notes')), DropdownMenuItem(value: 'Patrick Hand', child: Text('Patrick Hand – simple'))], onChanged: (v) { if (v != null) refresh(() => selectedFont = v); }),
+        const SizedBox(height: 12),
+        Text(controller.text.isEmpty ? 'Your handwriting preview' : controller.text, style: _handStyle(selectedFont, 27, color), textAlign: TextAlign.center),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, selectedFont), child: const Text('Add to page'))],
+    )));
+    if (result != null && controller.text.trim().isNotEmpty) setState(() { handFont = result; typedNotes.add(HandNote(controller.text.trim(), result, color, const Offset(90, 110), 28)); });
+  }
   void colorPicker() {
     const palette = [Color(0xFF202A30), Colors.black, Color(0xFF2458B5), Color(0xFFCE4C4C), Color(0xFF2E8B65), Color(0xFF8B58B5), Color(0xFFE09A32), Color(0xFF16A9B4)];
     showModalBottomSheet<void>(context: context, builder: (ctx) => Padding(padding: const EdgeInsets.all(22), child: Wrap(spacing: 16, runSpacing: 16, children: palette.map((c) => InkWell(onTap: () { setState(() => color = c); Navigator.pop(ctx); }, child: CircleAvatar(backgroundColor: c, radius: 20))).toList())));
@@ -267,7 +289,7 @@ class PagePainter extends CustomPainter {
       final dot = Paint()..color = const Color(0xFFD8D6CE);
       for (double x=18; x<size.width; x+=22) { for (double y=18; y<size.height; y+=22) { canvas.drawCircle(Offset(x,y), .8, dot); } }
     }
-    for (final s in strokes) {
+    for (final note in notes) {\n      final tp = TextPainter(text: TextSpan(text: note.text, style: _handStyle(note.font, note.size, note.color)), textDirection: TextDirection.ltr)..layout(maxWidth: size.width - note.position.dx - 20);\n      tp.paint(canvas, note.position);\n    }\n    for (final s in strokes) {
       if (s.points.isEmpty) continue;
       final paint = Paint()..color = s.tool == Tool.highlighter ? s.color.withValues(alpha: .25) : s.color
         ..strokeWidth = s.width..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..style = PaintingStyle.stroke;
