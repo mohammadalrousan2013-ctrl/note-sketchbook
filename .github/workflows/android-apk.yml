@@ -1,0 +1,49 @@
+name: Build Android APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --org com.noteand.sketchbook --project-name note_sketchbook .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Build Full APK
+        run: flutter build apk --release --dart-define=EDITION=full
+      - name: Save Full APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk Note-Sketchbook-Full.apk
+      - name: Build Dev APK
+        run: flutter build apk --release --dart-define=EDITION=dev
+      - name: Save Dev APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk Note-Sketchbook-Dev.apk
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: note-sketchbook-android-apks
+          path: |
+            Note-Sketchbook-Full.apk
+            Note-Sketchbook-Dev.apk
+          if-no-files-found: error
+          retention-days: 14
