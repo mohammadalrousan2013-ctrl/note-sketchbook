@@ -1,301 +1,245 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const NoteSketchbookApp());
+void main() => runApp(const NoteSketchbook());
 
-const navy = Color(0xFF14283C);
-const turquoise = Color(0xFF19B7B0);
+const bg = Color(0xFFF4F3EF);
+const dark = Color(0xFF18242B);
+const teal = Color(0xFF47B7AA);
+const ink = Color(0xFF252B30);
+const muted = Color(0xFF858D91);
 
-class NoteSketchbookApp extends StatelessWidget {
-  const NoteSketchbookApp({super.key});
-
+class NoteSketchbook extends StatelessWidget {
+  const NoteSketchbook({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Note & Sketchbook',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: turquoise, primary: navy, secondary: turquoise),
-      scaffoldBackgroundColor: const Color(0xFFF7F9FC),
-    ),
-    home: const HomeScreen(),
+    title: 'Note & Sketchbook', debugShowCheckedModeBanner: false,
+    theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: bg,
+      colorScheme: ColorScheme.fromSeed(seedColor: teal, surface: bg)),
+    home: const LibraryPage(),
   );
 }
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
+class Notebook {
+  Notebook(this.title, this.color, {this.pages = 1});
+  final String title;
+  final Color color;
+  int pages;
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  int tab = 0;
-  final notebooks = <String>['My First Notebook', 'Study Notes', 'Ideas & Sketches'];
-
-  void addNotebook() {
+class LibraryPage extends StatefulWidget {
+  const LibraryPage({super.key});
+  @override
+  State<LibraryPage> createState() => _LibraryPageState();
+}
+class _LibraryPageState extends State<LibraryPage> {
+  int selected = 0;
+  final books = <Notebook>[
+    Notebook('Personal Journal', const Color(0xFF34545A), pages: 12),
+    Notebook('Ideas & Concepts', const Color(0xFFB67A58), pages: 8),
+    Notebook('Study Notes', const Color(0xFF687D70), pages: 24),
+    Notebook('Travel Sketches', const Color(0xFF77738E), pages: 6),
+  ];
+  void addBook() {
     final c = TextEditingController();
-    showDialog<void>(context: context, builder: (context) => AlertDialog(
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('New notebook'),
       content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Notebook name')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: () {
-          if (c.text.trim().isNotEmpty) setState(() => notebooks.insert(0, c.text.trim()));
-          Navigator.pop(context);
-        }, child: const Text('Create')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () { if (c.text.trim().isNotEmpty) setState(() => books.insert(0, Notebook(c.text.trim(), const Color(0xFF456C79)))); Navigator.pop(ctx); }, child: const Text('Create')),
       ],
     ));
   }
-
   @override
   Widget build(BuildContext context) {
-    final pages = [_dashboard(), const PlannerScreen(), const ToolsScreen()];
+    final wide = MediaQuery.sizeOf(context).width > 720;
     return Scaffold(
-      appBar: AppBar(
-        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('NOTE & SKETCHBOOK', style: TextStyle(fontSize: 12, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: turquoise)),
-          Text('Your creative workspace', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-        ]),
-      ),
-      body: pages[tab],
-      floatingActionButton: tab == 0 ? FloatingActionButton.extended(
-        onPressed: addNotebook, backgroundColor: navy, foregroundColor: Colors.white,
-        icon: const Icon(Icons.add), label: const Text('New notebook'),
-      ) : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (v) => setState(() => tab = v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Notebooks'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Planner'),
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), label: 'Tools'),
-        ],
-      ),
+      body: SafeArea(child: Row(children: [
+        NavigationRail(
+          backgroundColor: dark, extended: wide, selectedIndex: selected,
+          onDestinationSelected: (v) => setState(() => selected = v),
+          leading: Padding(padding: const EdgeInsets.fromLTRB(12, 22, 12, 34), child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 38, height: 38, decoration: BoxDecoration(color: teal, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.menu_book_rounded, color: Colors.white)),
+            if (wide) const Padding(padding: EdgeInsets.only(left: 10), child: Text('NOTE.', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1))),
+          ])),
+          selectedIconTheme: const IconThemeData(color: teal),
+          unselectedIconTheme: const IconThemeData(color: Color(0xFFADB7BA)),
+          selectedLabelTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          unselectedLabelTextStyle: const TextStyle(color: Color(0xFFADB7BA)),
+          destinations: const [
+            NavigationRailDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories), label: Text('Library')),
+            NavigationRailDestination(icon: Icon(Icons.star_outline_rounded), selectedIcon: Icon(Icons.star_rounded), label: Text('Favorites')),
+            NavigationRailDestination(icon: Icon(Icons.photo_library_outlined), selectedIcon: Icon(Icons.photo_library), label: Text('Inspiration')),
+            NavigationRailDestination(icon: Icon(Icons.delete_outline_rounded), selectedIcon: Icon(Icons.delete), label: Text('Trash')),
+          ],
+          trailing: Expanded(child: Align(alignment: Alignment.bottomCenter, child: IconButton(onPressed: () {}, icon: const Icon(Icons.settings_outlined, color: Color(0xFFADB7BA))))),
+        ),
+        Expanded(child: Column(children: [
+          Padding(padding: EdgeInsets.fromLTRB(wide ? 34 : 20, 25, wide ? 34 : 20, 12), child: Row(children: [
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('YOUR CREATIVE SPACE', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 2.1, fontWeight: FontWeight.w800)),
+              SizedBox(height: 6), Text('My Library', style: TextStyle(color: ink, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -1)),
+            ])),
+            IconButton(onPressed: () {}, icon: const Icon(Icons.search_rounded, size: 25)),
+            const SizedBox(width: 8),
+            const CircleAvatar(backgroundColor: Color(0xFFE4E1D9), child: Text('M', style: TextStyle(color: ink, fontWeight: FontWeight.bold))),
+          ])),
+          Expanded(child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(wide ? 34 : 20, 8, wide ? 34 : 20, 100), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: double.infinity, padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: const Color(0xFFE3EBE5), borderRadius: BorderRadius.circular(20)), child: Row(children: [
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Make room for ideas.', style: TextStyle(color: dark, fontSize: 21, fontWeight: FontWeight.w800)),
+                SizedBox(height: 6), Text('Write freely. Sketch anything. Keep it all together.', style: TextStyle(color: Color(0xFF64716C), fontSize: 12)),
+              ])),
+              const Icon(Icons.draw_rounded, color: Color(0xFF78958A), size: 44),
+            ])),
+            const SizedBox(height: 28),
+            Row(children: [const Expanded(child: Text('Notebooks', style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800))), Text(books.length.toString() + ' notebooks', style: const TextStyle(color: muted, fontSize: 12))]),
+            const SizedBox(height: 15),
+            LayoutBuilder(builder: (context, c) {
+              final cols = c.maxWidth > 850 ? 4 : c.maxWidth > 520 ? 3 : 2;
+              return GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: books.length + 1,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, crossAxisSpacing: 17, mainAxisSpacing: 20, childAspectRatio: .78),
+                itemBuilder: (context, i) {
+                  if (i == books.length) return InkWell(onTap: addBook, borderRadius: BorderRadius.circular(15), child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFFC9C8C0), width: 1.2)), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_circle_outline, color: muted, size: 34), SizedBox(height: 10), Text('Create notebook', style: TextStyle(color: muted, fontWeight: FontWeight.w600))])));
+                  final b = books[i];
+                  return InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditorPage(notebook: b))), borderRadius: BorderRadius.circular(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: Container(width: double.infinity, padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: b.color, borderRadius: BorderRadius.circular(13), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10), blurRadius: 12, offset: const Offset(0, 5))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Icon(Icons.auto_stories_rounded, color: Colors.white70, size: 21), const Spacer(),
+                      Text(b.title, maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, height: 1.15)),
+                      const SizedBox(height: 8), Container(width: 28, height: 2, color: Colors.white60),
+                    ]))),
+                    const SizedBox(height: 9), Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ink, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 3), Text(b.pages.toString() + ' pages · Edited recently', style: const TextStyle(color: muted, fontSize: 10)),
+                  ]));
+                });
+            }),
+            const SizedBox(height: 28),
+            const Text('Start creating', style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 13),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              _StartChip(icon: Icons.note_add_outlined, label: 'Blank note', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditorPage(notebook: Notebook('Untitled Note', const Color(0xFF456C79)))))),
+              _StartChip(icon: Icons.brush_outlined, label: 'New sketch', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditorPage(notebook: Notebook('New Sketch', const Color(0xFF456C79)))))),
+              _StartChip(icon: Icons.picture_as_pdf_outlined, label: 'PDF markup', onTap: () => _message(context, 'PDF import is planned for a later milestone')),
+              _StartChip(icon: Icons.image_outlined, label: 'Add image', onTap: () => _message(context, 'Image import is planned for a later milestone')),
+            ]),
+          ]))),
+        ])),
+      ])),
+      floatingActionButton: FloatingActionButton.extended(onPressed: addBook, backgroundColor: dark, foregroundColor: Colors.white, icon: const Icon(Icons.add), label: const Text('New notebook')),
     );
   }
-
-  Widget _dashboard() => ListView(
-    padding: const EdgeInsets.fromLTRB(18, 12, 18, 100),
-    children: [
-      Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [navy, Color(0xFF24506A)]),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('WRITE. DRAW. PLAN.', style: TextStyle(color: Color(0xFF77E2DB), fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-          SizedBox(height: 10),
-          Text('Everything starts\nwith a blank page.', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.15, fontWeight: FontWeight.w800)),
-          SizedBox(height: 12),
-          Text('Your ideas, notes and sketches in one place.', style: TextStyle(color: Colors.white70)),
-        ]),
-      ),
-      const SizedBox(height: 24),
-      const Text('Quick access', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: navy)),
-      const SizedBox(height: 12),
-      Row(children: [
-        Expanded(child: _QuickCard(icon: Icons.draw_outlined, title: 'Sketch', subtitle: 'Open canvas', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SketchScreen())))),
-        const SizedBox(width: 12),
-        Expanded(child: _QuickCard(icon: Icons.checklist, title: 'Plan', subtitle: 'Daily tasks', onTap: () => setState(() => tab = 1))),
-      ]),
-      const SizedBox(height: 24),
-      const Text('My notebooks', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: navy)),
-      const SizedBox(height: 8),
-      ...notebooks.map((name) => Card(
-        elevation: 0, color: Colors.white, margin: const EdgeInsets.only(bottom: 10),
-        child: ListTile(
-          leading: const CircleAvatar(backgroundColor: Color(0xFFE1F5F3), child: Icon(Icons.menu_book, color: navy)),
-          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: const Text('Notebook • Ready to edit'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SketchScreen(title: name))),
-        ),
-      )),
-    ],
-  );
 }
 
-class _QuickCard extends StatelessWidget {
-  final IconData icon;
-  final String title, subtitle;
-  final VoidCallback onTap;
-  const _QuickCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
+class _StartChip extends StatelessWidget {
+  const _StartChip({required this.icon, required this.label, required this.onTap});
+  final IconData icon; final String label; final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap, borderRadius: BorderRadius.circular(18),
-    child: Ink(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE7EDF2))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: turquoise, size: 28), const SizedBox(height: 14),
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-        Text(subtitle, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-      ]),
-    ),
-  );
+  Widget build(BuildContext context) => ActionChip(avatar: Icon(icon, size: 18, color: teal), label: Text(label), onPressed: onTap, backgroundColor: Colors.white, side: const BorderSide(color: Color(0xFFE6E4DD)), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8));
 }
+void _message(BuildContext context, String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
 
-enum DrawTool { pen, highlighter, eraser }
-class Stroke {
-  final List<Offset> points;
-  final Color color;
-  final double width;
-  final DrawTool tool;
-  Stroke(this.points, this.color, this.width, this.tool);
-}
+enum PaperStyle { blank, ruled, grid, dotted }
+enum Tool { pen, highlighter, eraser }
+class InkStroke { InkStroke(this.points, this.color, this.width, this.tool); final List<Offset> points; final Color color; final double width; final Tool tool; }
 
-class SketchScreen extends StatefulWidget {
-  final String title;
-  const SketchScreen({super.key, this.title = 'New sketch'});
+class EditorPage extends StatefulWidget {
+  const EditorPage({super.key, required this.notebook});
+  final Notebook notebook;
   @override
-  State<SketchScreen> createState() => _SketchScreenState();
+  State<EditorPage> createState() => _EditorPageState();
 }
-
-class _SketchScreenState extends State<SketchScreen> {
-  final strokes = <Stroke>[];
-  final undone = <Stroke>[];
-  DrawTool tool = DrawTool.pen;
-  Color ink = navy;
-  double width = 3;
-  Stroke? current;
-
-  void start(Offset p) => setState(() => current = Stroke([p], tool == DrawTool.eraser ? const Color(0xFFFFFEFC) : ink, tool == DrawTool.highlighter ? width * 3 : width, tool));
-  void move(Offset p) { if (current != null) setState(() => current!.points.add(p)); }
-  void finish() { if (current != null) setState(() { strokes.add(current!); current = null; undone.clear(); }); }
-
+class _EditorPageState extends State<EditorPage> {
+  final strokes = <InkStroke>[];
+  final redo = <InkStroke>[];
+  Tool tool = Tool.pen;
+  PaperStyle paperStyle = PaperStyle.grid;
+  Color color = const Color(0xFF202A30);
+  double thickness = 3;
+  InkStroke? active;
+  bool showTools = true;
+  void begin(Offset p) => setState(() => active = InkStroke([p], color, tool == Tool.highlighter ? thickness * 4 : thickness, tool));
+  void append(Offset p) { if (active != null) setState(() => active!.points.add(p)); }
+  void end() {
+    if (active == null) return;
+    setState(() {
+      if (tool == Tool.eraser) {
+        for (final stroke in List<InkStroke>.from(strokes)) {
+          if (stroke.points.any((p) => active!.points.any((e) => (p-e).distance < 18))) strokes.remove(stroke);
+        }
+      } else { strokes.add(active!); }
+      active = null; redo.clear();
+    });
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+    backgroundColor: const Color(0xFFE8E7E2),
+    appBar: AppBar(backgroundColor: dark, foregroundColor: Colors.white, title: Text(widget.notebook.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back)),
       actions: [
-        IconButton(tooltip: 'Undo', onPressed: strokes.isEmpty ? null : () => setState(() => undone.add(strokes.removeLast())), icon: const Icon(Icons.undo)),
-        IconButton(tooltip: 'Redo', onPressed: undone.isEmpty ? null : () => setState(() => strokes.add(undone.removeLast())), icon: const Icon(Icons.redo)),
-        IconButton(tooltip: 'Clear', onPressed: () => setState(() { strokes.clear(); undone.clear(); }), icon: const Icon(Icons.delete_outline)),
-      ],
-    ),
+        IconButton(tooltip: 'Undo', onPressed: strokes.isEmpty ? null : () => setState(() => redo.add(strokes.removeLast())), icon: const Icon(Icons.undo)),
+        IconButton(tooltip: 'Redo', onPressed: redo.isEmpty ? null : () => setState(() => strokes.add(redo.removeLast())), icon: const Icon(Icons.redo)),
+        IconButton(tooltip: 'Paper style', onPressed: paperPicker, icon: const Icon(Icons.article_outlined)),
+        IconButton(tooltip: 'Tools', onPressed: () => setState(() => showTools = !showTools), icon: const Icon(Icons.tune_rounded)),
+      ]),
     body: Column(children: [
-      Material(color: Colors.white, child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        child: Wrap(alignment: WrapAlignment.spaceAround, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          _toolButton(Icons.edit, DrawTool.pen, 'Pen'),
-          _toolButton(Icons.highlight, DrawTool.highlighter, 'Highlighter'),
-          _toolButton(Icons.auto_fix_normal, DrawTool.eraser, 'Eraser'),
-          IconButton(tooltip: 'Color', onPressed: chooseColor, icon: Icon(Icons.circle, color: ink)),
-          SizedBox(width: 110, child: Slider(value: width, min: 1, max: 12, onChanged: (v) => setState(() => width = v))),
-        ]),
-      )),
-      Expanded(child: Container(color: const Color(0xFFFFFEFC), child: LayoutBuilder(builder: (context, box) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanStart: (d) => start(d.localPosition),
-        onPanUpdate: (d) => move(d.localPosition),
-        onPanEnd: (_) => finish(),
-        child: CustomPaint(size: Size(box.maxWidth, box.maxHeight), painter: SketchPainter([...strokes, if (current != null) current!])),
-      )))),
-      const Padding(padding: EdgeInsets.all(9), child: Text('Sketch canvas preview • Persistent notebook storage is being added next.', style: TextStyle(fontSize: 11, color: Colors.black54))),
+      if (showTools) Container(color: const Color(0xFF202A30), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8), child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        toolButton(Tool.pen, Icons.edit_rounded, 'Pen'),
+        toolButton(Tool.highlighter, Icons.highlight_rounded, 'Highlight'),
+        toolButton(Tool.eraser, Icons.auto_fix_normal_rounded, 'Eraser'),
+        const SizedBox(width: 8), Container(width: 1, height: 30, color: Colors.white24), const SizedBox(width: 8),
+        IconButton(tooltip: 'Ink color', onPressed: colorPicker, icon: Icon(Icons.circle, color: color, size: 25)),
+        SizedBox(width: 105, child: Slider(value: thickness, min: 1, max: 14, onChanged: (v) => setState(() => thickness = v), activeColor: teal)),
+        IconButton(tooltip: 'Clear page', onPressed: () => setState(() { strokes.clear(); redo.clear(); }), icon: const Icon(Icons.delete_outline, color: Colors.white)),
+      ]))),
+      Expanded(child: Center(child: Container(margin: const EdgeInsets.all(12), width: 850,
+        decoration: BoxDecoration(color: const Color(0xFFFFFEFA), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6))]),
+        child: LayoutBuilder(builder: (context, c) => GestureDetector(behavior: HitTestBehavior.opaque,
+          onPanStart: (d) => begin(d.localPosition), onPanUpdate: (d) => append(d.localPosition), onPanEnd: (_) => end(),
+          child: CustomPaint(size: Size(c.maxWidth, c.maxHeight), painter: PagePainter([...strokes, if (active != null) active!], paperStyle))),
+      ))),
+      Container(height: 38, color: dark, child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.circle, color: teal, size: 7), SizedBox(width: 8), Text('PAGE 1', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.8))])),
     ]),
   );
-
-  Widget _toolButton(IconData icon, DrawTool value, String label) => IconButton(
-    tooltip: label, onPressed: () => setState(() => tool = value),
-    style: IconButton.styleFrom(backgroundColor: tool == value ? const Color(0xFFDDF5F2) : Colors.transparent),
-    icon: Icon(icon, color: tool == value ? turquoise : navy),
-  );
-
-  void chooseColor() {
-    const colors = [navy, Colors.black, Colors.blue, Colors.red, Colors.green, Colors.purple, Colors.orange];
-    showModalBottomSheet<void>(context: context, builder: (context) => Padding(
-      padding: const EdgeInsets.all(20),
-      child: Wrap(spacing: 18, runSpacing: 18, children: colors.map((c) => InkWell(
-        onTap: () { setState(() => ink = c); Navigator.pop(context); },
-        child: CircleAvatar(backgroundColor: c, radius: 22),
-      )).toList()),
-    ));
+  Widget toolButton(Tool t, IconData icon, String label) => Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Tooltip(message: label, child: InkWell(onTap: () => setState(() => tool = t), borderRadius: BorderRadius.circular(10), child: Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9), decoration: BoxDecoration(color: tool == t ? teal.withValues(alpha: .22) : Colors.transparent, borderRadius: BorderRadius.circular(10), border: Border.all(color: tool == t ? teal : Colors.transparent)), child: Icon(icon, color: tool == t ? teal : Colors.white70, size: 21)))));
+  void colorPicker() {
+    const palette = [Color(0xFF202A30), Colors.black, Color(0xFF2458B5), Color(0xFFCE4C4C), Color(0xFF2E8B65), Color(0xFF8B58B5), Color(0xFFE09A32), Color(0xFF16A9B4)];
+    showModalBottomSheet<void>(context: context, builder: (ctx) => Padding(padding: const EdgeInsets.all(22), child: Wrap(spacing: 16, runSpacing: 16, children: palette.map((c) => InkWell(onTap: () { setState(() => color = c); Navigator.pop(ctx); }, child: CircleAvatar(backgroundColor: c, radius: 20))).toList())));
   }
+  void paperPicker() => showModalBottomSheet<void>(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: PaperStyle.values.map((p) => ListTile(
+    leading: Icon(p == PaperStyle.blank ? Icons.crop_square : p == PaperStyle.ruled ? Icons.notes : p == PaperStyle.grid ? Icons.grid_on : Icons.grain),
+    title: Text(p.name[0].toUpperCase() + p.name.substring(1)),
+    trailing: paperStyle == p ? const Icon(Icons.check, color: teal) : null,
+    onTap: () { setState(() => paperStyle = p); Navigator.pop(ctx); },
+  )).toList())));
 }
 
-class SketchPainter extends CustomPainter {
-  final List<Stroke> strokes;
-  SketchPainter(this.strokes);
+class PagePainter extends CustomPainter {
+  PagePainter(this.strokes, this.style);
+  final List<InkStroke> strokes; final PaperStyle style;
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = const Color(0xFFF0F2F4)..strokeWidth = .5;
-    for (double x = 0; x < size.width; x += 28) { canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid); }
-    for (double y = 0; y < size.height; y += 28) { canvas.drawLine(Offset(0, y), Offset(size.width, y), grid); }
+    final p = Paint()..color = const Color(0xFFE7E5DE)..strokeWidth = .65;
+    if (style == PaperStyle.grid) {
+      for (double x=24; x<size.width; x+=24) canvas.drawLine(Offset(x,0),Offset(x,size.height),p);
+      for (double y=24; y<size.height; y+=24) canvas.drawLine(Offset(0,y),Offset(size.width,y),p);
+    } else if (style == PaperStyle.ruled) {
+      for (double y=34; y<size.height; y+=30) canvas.drawLine(Offset(0,y),Offset(size.width,y),p);
+    } else if (style == PaperStyle.dotted) {
+      final dot = Paint()..color = const Color(0xFFD8D6CE);
+      for (double x=18; x<size.width; x+=22) { for (double y=18; y<size.height; y+=22) { canvas.drawCircle(Offset(x,y), .8, dot); } }
+    }
     for (final s in strokes) {
       if (s.points.isEmpty) continue;
-      final p = Paint()
-        ..color = s.tool == DrawTool.highlighter ? s.color.withValues(alpha: .28) : s.color
-        ..strokeWidth = s.width..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke;
-      if (s.points.length == 1) {
-        canvas.drawCircle(s.points.first, s.width / 2, p..style = PaintingStyle.fill);
-      } else {
+      final paint = Paint()..color = s.tool == Tool.highlighter ? s.color.withValues(alpha: .25) : s.color
+        ..strokeWidth = s.width..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..style = PaintingStyle.stroke;
+      if (s.points.length == 1) canvas.drawCircle(s.points.first, s.width/2, paint..style = PaintingStyle.fill);
+      else {
         final path = Path()..moveTo(s.points.first.dx, s.points.first.dy);
-        for (final point in s.points.skip(1)) { path.lineTo(point.dx, point.dy); }
-        canvas.drawPath(path, p);
+        for (final pt in s.points.skip(1)) { path.lineTo(pt.dx, pt.dy); }
+        canvas.drawPath(path, paint);
       }
     }
   }
   @override
-  bool shouldRepaint(covariant SketchPainter oldDelegate) => true;
-}
-
-class PlannerScreen extends StatefulWidget {
-  const PlannerScreen({super.key});
-  @override
-  State<PlannerScreen> createState() => _PlannerScreenState();
-}
-class _PlannerScreenState extends State<PlannerScreen> {
-  final tasks = <String>['Review today’s notes', 'Plan tomorrow'];
-  final done = <bool>[false, false];
-
-  void addTask() {
-    final c = TextEditingController();
-    showDialog<void>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Add task'),
-      content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'What needs to be done?')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: () {
-          if (c.text.trim().isNotEmpty) setState(() { tasks.add(c.text.trim()); done.add(false); });
-          Navigator.pop(context);
-        }, child: const Text('Add')),
-      ],
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    const Text('Daily Planner', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
-    const SizedBox(height: 6),
-    Text(DateTime.now().toLocal().toString().split(' ').first, style: const TextStyle(color: Colors.black54)),
-    const SizedBox(height: 18),
-    FilledButton.icon(onPressed: addTask, icon: const Icon(Icons.add), label: const Text('Add task')),
-    const SizedBox(height: 12),
-    ...List.generate(tasks.length, (i) => Card(elevation: 0, child: CheckboxListTile(
-      value: done[i], onChanged: (v) => setState(() => done[i] = v ?? false),
-      title: Text(tasks[i], style: TextStyle(decoration: done[i] ? TextDecoration.lineThrough : null)),
-      controlAffinity: ListTileControlAffinity.leading,
-    ))),
-  ]);
-}
-
-class ToolsScreen extends StatelessWidget {
-  const ToolsScreen({super.key});
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    const Text('Workspace tools', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
-    const SizedBox(height: 14),
-    _item(context, Icons.picture_as_pdf_outlined, 'PDF Library', 'Import and annotate documents'),
-    _item(context, Icons.image_outlined, 'My Images', 'Images and visual references'),
-    _item(context, Icons.cloud_outlined, 'Backup & Sync', 'Local backup and cloud synchronization'),
-    _item(context, Icons.dashboard_customize_outlined, 'Page Templates', 'Ruled, grid, dotted and blank pages'),
-  ]);
-  Widget _item(BuildContext context, IconData icon, String title, String subtitle) => Card(
-    elevation: 0, child: ListTile(
-      leading: Icon(icon, color: turquoise, size: 28), title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right),
-      onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title is planned for the next build.'))),
-    ),
-  );
+  bool shouldRepaint(covariant PagePainter old) => true;
 }
