@@ -256,7 +256,7 @@ class _EditorPageState extends State<EditorPage> {
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(value: selectedFont, decoration: const InputDecoration(labelText: 'Handwriting font'), items: const [DropdownMenuItem(value: 'Caveat', child: Text('Caveat – handwritten')), DropdownMenuItem(value: 'Kalam', child: Text('Kalam – neat notes')), DropdownMenuItem(value: 'Patrick Hand', child: Text('Patrick Hand – simple'))], onChanged: (v) { if (v != null) refresh(() => selectedFont = v); }),
         const SizedBox(height: 12),
-        Text(controller.text.isEmpty ? 'Your handwriting preview' : controller.text, style: _handStyle(selectedFont, 27, color), textAlign: TextAlign.center),
+        Text(controller.text.isEmpty ? 'Your handwriting preview' : controller.text, style: handStyle(selectedFont, 27, color), textAlign: TextAlign.center),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, selectedFont), child: const Text('Add to page'))],
     )));
@@ -274,33 +274,85 @@ class _EditorPageState extends State<EditorPage> {
   )).toList())));
 }
 
+class HandNote {
+  HandNote(this.text, this.font, this.color, this.position, this.size);
+  final String text;
+  final String font;
+  final Color color;
+  final Offset position;
+  final double size;
+}
+
+TextStyle handStyle(String font, double size, Color color) {
+  if (font == 'Kalam') return GoogleFonts.kalam(fontSize: size, color: color, height: 1.25);
+  if (font == 'Patrick Hand') return GoogleFonts.patrickHand(fontSize: size, color: color, height: 1.2);
+  return GoogleFonts.caveat(fontSize: size, color: color, height: 1.15, fontWeight: FontWeight.w600);
+}
+
 class PagePainter extends CustomPainter {
-  PagePainter(this.strokes, this.style);
-  final List<InkStroke> strokes; final PaperStyle style;
+  PagePainter(this.strokes, this.style, this.notes);
+  final List<InkStroke> strokes;
+  final PaperStyle style;
+  final List<HandNote> notes;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0xFFE7E5DE)..strokeWidth = .65;
+    final gridPaint = Paint()
+      ..color = const Color(0xFFE7E5DE)
+      ..strokeWidth = .65;
     if (style == PaperStyle.grid) {
-      for (double x=24; x<size.width; x+=24) canvas.drawLine(Offset(x,0),Offset(x,size.height),p);
-      for (double y=24; y<size.height; y+=24) canvas.drawLine(Offset(0,y),Offset(size.width,y),p);
+      for (double x = 24; x < size.width; x += 24) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+      }
+      for (double y = 24; y < size.height; y += 24) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+      }
     } else if (style == PaperStyle.ruled) {
-      for (double y=34; y<size.height; y+=30) canvas.drawLine(Offset(0,y),Offset(size.width,y),p);
+      for (double y = 34; y < size.height; y += 30) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+      }
     } else if (style == PaperStyle.dotted) {
       final dot = Paint()..color = const Color(0xFFD8D6CE);
-      for (double x=18; x<size.width; x+=22) { for (double y=18; y<size.height; y+=22) { canvas.drawCircle(Offset(x,y), .8, dot); } }
+      for (double x = 18; x < size.width; x += 22) {
+        for (double y = 18; y < size.height; y += 22) {
+          canvas.drawCircle(Offset(x, y), .8, dot);
+        }
+      }
     }
-    for (final note in notes) {\n      final tp = TextPainter(text: TextSpan(text: note.text, style: _handStyle(note.font, note.size, note.color)), textDirection: TextDirection.ltr)..layout(maxWidth: size.width - note.position.dx - 20);\n      tp.paint(canvas, note.position);\n    }\n    for (final s in strokes) {
-      if (s.points.isEmpty) continue;
-      final paint = Paint()..color = s.tool == Tool.highlighter ? s.color.withValues(alpha: .25) : s.color
-        ..strokeWidth = s.width..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..style = PaintingStyle.stroke;
-      if (s.points.length == 1) canvas.drawCircle(s.points.first, s.width/2, paint..style = PaintingStyle.fill);
-      else {
-        final path = Path()..moveTo(s.points.first.dx, s.points.first.dy);
-        for (final pt in s.points.skip(1)) { path.lineTo(pt.dx, pt.dy); }
+
+    for (final note in notes) {
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: note.text,
+          style: handStyle(note.font, note.size, note.color),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: (size.width - note.position.dx - 20).clamp(40.0, size.width));
+      textPainter.paint(canvas, note.position);
+    }
+
+    for (final stroke in strokes) {
+      if (stroke.points.isEmpty) continue;
+      final paint = Paint()
+        ..color = stroke.tool == Tool.highlighter
+            ? stroke.color.withValues(alpha: .25)
+            : stroke.color
+        ..strokeWidth = stroke.width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke;
+      if (stroke.points.length == 1) {
+        canvas.drawCircle(stroke.points.first, stroke.width / 2, paint..style = PaintingStyle.fill);
+      } else {
+        final path = Path()..moveTo(stroke.points.first.dx, stroke.points.first.dy);
+        for (final point in stroke.points.skip(1)) {
+          path.lineTo(point.dx, point.dy);
+        }
         canvas.drawPath(path, paint);
       }
     }
   }
+
   @override
   bool shouldRepaint(covariant PagePainter old) => true;
 }
