@@ -200,7 +200,28 @@ class _EditorPageState extends State<EditorPage> {
       Container(height: 38, color: dark, child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.circle, color: teal, size: 7), SizedBox(width: 8), Text('PAGE 1', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.8))])),
     ]),
   );
-  Widget toolButton(Tool t, IconData icon, String label) => Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Tooltip(message: label, child: InkWell(onTap: () => setState(() => tool = t), borderRadius: BorderRadius.circular(10), child: Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9), decoration: BoxDecoration(color: tool == t ? teal.withValues(alpha: .22) : Colors.transparent, borderRadius: BorderRadius.circular(10), border: Border.all(color: tool == t ? teal : Colors.transparent)), child: Icon(icon, color: tool == t ? teal : Colors.white70, size: 21)))));
+  Widget toolButton(Tool t, IconData icon, String label) {
+    final activeTool = tool == t;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          onTap: () => setState(() => tool = t),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            decoration: BoxDecoration(
+              color: activeTool ? teal.withValues(alpha: .22) : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: activeTool ? teal : Colors.transparent),
+            ),
+            child: Icon(icon, color: activeTool ? teal : Colors.white70, size: 21),
+          ),
+        ),
+      ),
+    );
+  }
   void colorPicker() {
     const palette = [Color(0xFF202A30), Colors.black, Color(0xFF2458B5), Color(0xFFCE4C4C), Color(0xFF2E8B65), Color(0xFF8B58B5), Color(0xFFE09A32), Color(0xFF16A9B4)];
     showModalBottomSheet<void>(context: context, builder: (ctx) => Padding(padding: const EdgeInsets.all(22), child: Wrap(spacing: 16, runSpacing: 16, children: palette.map((c) => InkWell(onTap: () { setState(() => color = c); Navigator.pop(ctx); }, child: CircleAvatar(backgroundColor: c, radius: 20))).toList())));
