@@ -191,12 +191,30 @@ class _EditorPageState extends State<EditorPage> {
         SizedBox(width: 105, child: Slider(value: thickness, min: 1, max: 14, onChanged: (v) => setState(() => thickness = v), activeColor: teal)),
         IconButton(tooltip: 'Clear page', onPressed: () => setState(() { strokes.clear(); redo.clear(); }), icon: const Icon(Icons.delete_outline, color: Colors.white)),
       ]))),
-      Expanded(child: Center(child: Container(margin: const EdgeInsets.all(12), width: 850,
-        decoration: BoxDecoration(color: const Color(0xFFFFFEFA), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6))]),
-        child: LayoutBuilder(builder: (context, c) => GestureDetector(behavior: HitTestBehavior.opaque,
-          onPanStart: (d) => begin(d.localPosition), onPanUpdate: (d) => append(d.localPosition), onPanEnd: (_) => end(),
-          child: CustomPaint(size: Size(c.maxWidth, c.maxHeight), painter: PagePainter([...strokes, if (active != null) active!], paperStyle))),
-      ))),
+      Expanded(
+        child: Center(
+          child: Container(
+            margin: const EdgeInsets.all(12),
+            width: 850,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFEFA),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 18, offset: const Offset(0, 6))],
+            ),
+            child: LayoutBuilder(
+              builder: (context, c) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanStart: (d) => begin(d.localPosition),
+                onPanUpdate: (d) => append(d.localPosition),
+                onPanEnd: (_) => end(),
+                child: CustomPaint(
+                  size: Size(c.maxWidth, c.maxHeight),
+                  painter: PagePainter([...strokes, if (active != null) active!], paperStyle),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
       Container(height: 38, color: dark, child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.circle, color: teal, size: 7), SizedBox(width: 8), Text('PAGE 1', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.8))])),
     ]),
   );
