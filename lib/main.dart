@@ -224,7 +224,7 @@ class SketchPainter extends CustomPainter {
     for (final s in strokes) {
       if (s.points.isEmpty) continue;
       final p = Paint()
-        ..color = s.tool == DrawTool.highlighter ? s.color.withOpacity(.28) : s.color
+        ..color = s.tool == DrawTool.highlighter ? s.color.withValues(alpha: .28) : s.color
         ..strokeWidth = s.width..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round
         ..style = PaintingStyle.stroke;
       if (s.points.length == 1) {
@@ -286,12 +286,12 @@ class ToolsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
     const Text('Workspace tools', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
     const SizedBox(height: 14),
-    _item(Icons.picture_as_pdf_outlined, 'PDF Library', 'Import and annotate documents'),
-    _item(Icons.image_outlined, 'My Images', 'Images and visual references'),
-    _item(Icons.cloud_outlined, 'Backup & Sync', 'Local backup and cloud synchronization'),
-    _item(Icons.dashboard_customize_outlined, 'Page Templates', 'Ruled, grid, dotted and blank pages'),
+    _item(context, Icons.picture_as_pdf_outlined, 'PDF Library', 'Import and annotate documents'),
+    _item(context, Icons.image_outlined, 'My Images', 'Images and visual references'),
+    _item(context, Icons.cloud_outlined, 'Backup & Sync', 'Local backup and cloud synchronization'),
+    _item(context, Icons.dashboard_customize_outlined, 'Page Templates', 'Ruled, grid, dotted and blank pages'),
   ]);
-  Widget _item(IconData icon, String title, String subtitle) => Card(
+  Widget _item(BuildContext context, IconData icon, String title, String subtitle) => Card(
     elevation: 0, child: ListTile(
       leading: Icon(icon, color: turquoise, size: 28), title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(subtitle), trailing: const Icon(Icons.chevron_right),
